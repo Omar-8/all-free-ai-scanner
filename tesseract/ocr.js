@@ -1,9 +1,12 @@
 // In-browser OCR with the self-hosted Tesseract.js in this folder. Loaded on
-// first use. window.ocrRecognize(blob) resolves to a JSON string:
+// first use. window.ocrRecognize(blob, languages) ("eng", "ara+eng", …; the
+// models are in lang/) resolves to a JSON string:
 // {"text": "...", "width": W, "height": H, "lines": [{"text", "x0", "y0", "x1", "y1"}]}
 (() => {
   const base = new URL('tesseract/', document.baseURI).href;
+  // One worker for the languages last asked for (a change makes a new one).
   let workerPromise = null;
+  let workerLanguages = null;
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -15,11 +18,17 @@
     });
   }
 
-  function worker() {
+  function worker(languages) {
+    if (workerPromise && workerLanguages !== languages) {
+      const old = workerPromise;
+      workerPromise = null;
+      old.then((w) => w.terminate()).catch(() => {});
+    }
     if (!workerPromise) {
+      workerLanguages = languages;
       workerPromise = (async () => {
         if (!window.Tesseract) await loadScript(base + 'tesseract.min.js');
-        return window.Tesseract.createWorker('eng', 1, {
+        return window.Tesseract.createWorker(languages.split('+'), 1, {
           workerPath: base + 'worker.min.js',
           corePath: base + 'core',
           langPath: base + 'lang',
@@ -33,8 +42,8 @@
     return workerPromise;
   }
 
-  window.ocrRecognize = async function (blob) {
-    const w = await worker();
+  window.ocrRecognize = async function (blob, languages) {
+    const w = await worker(languages || 'eng');
     const bitmap = await createImageBitmap(blob);
     const size = { width: bitmap.width, height: bitmap.height };
     bitmap.close();

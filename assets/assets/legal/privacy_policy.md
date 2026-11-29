@@ -13,7 +13,7 @@ Your scans are stored only in the app's private storage on your device (in the b
 ## Downloads the app makes
 
 - On Android and iOS, the first time you translate, Google's translation models for the chosen languages are downloaded from Google. No text is sent.
-- Text recognition on Android and iOS uses Google ML Kit on the device.
+- Text recognition on Android and iOS uses Google ML Kit and Tesseract, both on the device. For some scripts (Arabic, Urdu and Bengali; on iPhone and iPad also Hindi, Japanese and Korean) Tesseract's language data is downloaded once, only when you choose to, from the app's page on GitHub (github.com). As with any download, GitHub sees your device's IP address; no text, photo or document is sent.
 
 ## Ads
 
